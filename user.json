@@ -1,0 +1,13 @@
+{
+  "app": "AfiyaDB",
+  "version": "AfiyaDB v2.0",
+  "totalUsers": 1,
+  "users": [
+    {
+      "name": "Sk Mafijul",
+      "email": "afiya.12345.khatun@gmail.com",
+      "password": "cd0a367eb84591cf43c94932087f901273d92592878af48d18221632f50f56f1",
+      "occupation": "Student"
+    }
+  ]
+}
