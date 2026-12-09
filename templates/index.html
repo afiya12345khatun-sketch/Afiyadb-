@@ -1,1 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AfiyaDB - Home</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;font-family:Arial}
+  body{background:#0f172a;color:white;padding:16px}
+  .logo{text-align:center;margin:20px 0}
+  .logo h1{font-size:32px;color:#00bfff}
+  .logo p{color:#94a3b8;font-size:13px;margin-top:4px}
+  .card{background:#1e293b;border-radius:16px;padding:18px;margin-bottom:16px}
+  .card h2{font-size:18px;margin-bottom:6px}
+  .card p{font-size:13px;color:#94a3b8;margin-bottom:14px}
+  .btn{display:block;width:100%;padding:13px;border:none;border-radius:10px;font-size:15px;font-weight:bold;margin-bottom:10px;cursor:pointer;text-align:center;text-decoration:none}
+  .btn-blue{background:#00bfff;color:#000}
+  .btn-dark{background:#334155;color:white}
+  .btn-green{background:#22c55e;color:#000}
+  .btn-red{background:#ef4444;color:white}
+  .or{text-align:center;color:#64748b;font-size:12px;margin:10px 0}
+  .profile-row{display:flex;align-items:center;gap:12px}
+  .avatar{width:55px;height:55px;background:#00bfff;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:24px;color:#000;font-weight:bold}
+  .profile-info b{font-size:16px}
+  .profile-info span{font-size:12px;color:#94a3b8;display:block}
+  .badge{background:#22c55e;color:#000;font-size:11px;padding:3px 8px;border-radius:20px;font-weight:bold}
+  .menu{display:flex;gap:10px;margin-top:14px}
+  .menu div{flex:1;background:#0f172a;padding:12px;border-radius:10px;text-align:center;font-size:13px;cursor:pointer}
+  .lock-box{text-align:center;padding:20px 10px}
+  .lock-box .lock{font-size:40px}
+  .lock-box p{margin-top:8px}
+  .inp{width:100%;padding:12px;border:none;border-radius:10px;background:#0f172a;color:white;font-size:14px;margin-bottom:10px;outline:none}
+  .inp::placeholder{color:#64748b}
+  .fb-item{background:#0f172a;padding:12px;border-radius:10px;margin-top:10px}
+  .fb-item b{font-size:14px}
+  .fb-item span{font-size:11px;color:#94a3b8;display:block;margin:3px 0}
+  .fb-item p{font-size:13px;color:#cbd5e1;margin:0}
+</style>
+</head>
+<body>
 
+<div class="logo">
+  <h1>AfiyaDB</h1>
+  <p>Your Personal Database</p>
+</div>
+
+<div class="card" id="loginSection">
+  <h2>Welcome Back! 👋</h2>
+  <p>Click Login or Create Account button to continue</p>
+  <a class="btn btn-blue" href="/login">🔐 Login</a>
+  <div class="or">---- OR ----</div>
+  <a class="btn btn-green" href="/signup">✨ Create New Account</a>
+</div>
+
+<div class="card" id="profileSection">
+  <h2>👤 Profile / Home</h2>
+  <div id="lockedProfile">
+    <div class="lock-box">
+      <div class="lock">🔒</div>
+      <p>Please Login to see your profile and run Afiyadb Databases Server</p>
+      <p style="font-size:12px">Special Credits:</p>
+      <p>The owner of this software is Sk Mafijul</p>
+    </div>
+    <a class="btn btn-blue" href="/login">🔐 Login to View Profile</a>
+    <a class="btn btn-green" href="/signup">✨ Create New Account</a>
+  </div>
+  <div id="unlockedProfile" style="display:none">
+    <p>Your account and database</p>
+    <div class="profile-row">
+      <div class="avatar" id="avatar">U</div>
+      <div class="profile-info">
+        <b id="userName">User</b>
+        <span id="userEmail">email</span>
+      </div>
+      <span class="badge" id="userRole">USER</span>
+    </div>
+    <div class="menu">
+      <div onclick="goHome()">🏠<br>Home</div>
+      <div onclick="goProfile()">👤<br>Profile</div>
+      <div onclick="goDatabase()">🗄️<br>Database</div>
+      <div onclick="goSettings()">⚙️<br>Settings</div>
+    </div>
+    <a class="btn btn-green" style="margin-top:14px" href="/database">Open My Database →</a>
+    <button class="btn btn-red" onclick="doLogout()">🚪 Logout</button>
+  </div>
+</div>
+
+<div class="card" id="feedbackSection">
+  <h2>💬 Feedback / Bug Report</h2>
+  <p>If you find any Issue, Bug or have any Suggestion, write here. We will check and fix it.</p>
+  <input class="inp" id="fbName" placeholder="Your Name (optional)">
+  <select class="inp" id="fbType">
+    <option value="Feedback">💡 Feedback / Suggestion</option>
+    <option value="Bug">🐛 Bug - Something is not working</option>
+    <option value="Issue">⚠️ Issue / Problem</option>
+    <option value="Other">📝 Other</option>
+  </select>
+  <textarea class="inp" id="fbMsg" rows="4" placeholder="Write here... e.g. SELECT is not working on Database page..."></textarea>
+  <button class="btn btn-blue" onclick="sendFeedback()">📩 Send Feedback</button>
+  <p id="fbDone" style="display:none;color:#22c55e;text-align:center;margin:0">✅ Thanks! Your Feedback is saved, Owner can see it.</p>
+  <div id="fbList"></div>
+</div>
+
+<script>
+  function getCurrent(){
+    try{ return JSON.parse(localStorage.getItem('afiya_current_user') || 'null'); }
+    catch(e){ return null; }
+  }
+  function isLoggedIn(){
+    let current = getCurrent();
+    if(!current) return false;
+    if(!current.email) return false;
+    return true;
+  }
+  window.onload = function(){
+    if(isLoggedIn()){
+      let current = getCurrent();
+      let nm = (current.name || 'User');
+      document.getElementById('lockedProfile').style.display = 'none';
+      document.getElementById('unlockedProfile').style.display = 'block';
+      document.getElementById('userName').innerText = nm;
+      document.getElementById('userEmail').innerText = current.email || 'email';
+      document.getElementById('userRole').innerText = (current.occupation || 'USER').toUpperCase();
+      document.getElementById('avatar').innerText = nm.charAt(0).toUpperCase();
+      document.getElementById('loginSection').style.display = 'none';
+      document.getElementById('fbName').value = nm;
+    } else {
+      document.getElementById('lockedProfile').style.display = 'block';
+      document.getElementById('unlockedProfile').style.display = 'none';
+    }
+    showFeedbacks();
+  };
+  function goLogin(){ location.href = '/login'; }
+  function goSignup(){ location.href = '/signup'; }
+  function goHome(){ location.href = '/'; }
+  function goProfile(){
+    if(!isLoggedIn()){
+      alert('🔒 Please Login first to view Profile!');
+      location.href = '/login';
+      return;
+    }
+    location.href = '/profile';
+  }
+  function goDatabase(){ location.href = '/database'; }
+  function goSettings(){
+    if(!isLoggedIn()){
+      alert('🔒 Please Login first to view Settings!');
+      location.href = '/login';
+      return;
+    }
+    location.href = '/profile';
+  }
+  function doLogout(){
+    localStorage.removeItem('afiya_current_user');
+    location.reload();
+  }
+  async function sendFeedback(){
+    let name = document.getElementById('fbName').value.trim() || 'Anonymous';
+    let type = document.getElementById('fbType').value;
+    let msg = document.getElementById('fbMsg').value.trim();
+    if(!msg){ alert('⚠️ Please write your Feedback!'); return; }
+    try{
+      let res = await fetch('/save-feedback', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({name:name, type:type, message:msg})});
+      let data = await res.json();
+      if(!data.success){ alert('❌ ' + (data.message || 'Failed to send')); return; }
+    }catch(e){
+      alert('❌ Server is not running! Run python app.py');
+      return;
+    }
+    document.getElementById('fbMsg').value = '';
+    document.getElementById('fbDone').style.display = 'block';
+    showFeedbacks();
+    setTimeout(()=>{ document.getElementById('fbDone').style.display='none'; }, 3000);
+  }
+  async function showFeedbacks(){
+    let box = document.getElementById('fbList');
+    try{
+      let res = await fetch('/get-feedbacks');
+      let data = await res.json();
+      let all = data.feedbacks || [];
+      if(!all.length){ box.innerHTML=''; return; }
+      box.innerHTML = '<p style="margin-top:14px">Feedbacks from everyone ('+all.length+'):</p>' + all.slice(0,5).map(f=>{
+        let icon = f.type==='Bug' ? '🐛' : f.type==='Issue' ? '⚠️' : f.type==='Other' ? '📝' : '💡';
+        return '<div class="fb-item"><b>'+icon+' '+f.type+' - '+f.name+'</b><span>'+f.time+'</span><p>'+f.message+'</p></div>';
+      }).join('');
+    }catch(e){ box.innerHTML=''; }
+  }
+</script>
+
+</body>
+</html>
