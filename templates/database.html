@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Afiyadb – command-line client</title>
+<style>
+:root{--bg:#000000;--pn:#000000;--tx:#ffffff;--mu:#a8a8a8;--ac:#00ff00;--er:#ff5555;--ok:#00ff00;--bd:#222222;--hi:#ffff00;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#000000;--pn:#000000;--tx:#ffffff;--mu:#a8a8a8;--ac:#00ff00;--er:#ff5555;--ok:#00ff00;--bd:#222222;--hi:#ffff00;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#000000;--pn:#000000;--tx:#ffffff;--mu:#a8a8a8;--ac:#00ff00;--er:#ff5555;--ok:#00ff00;--bd:#222222;--hi:#ffff00;color-scheme:dark}
+*{box-sizing:border-box}html,body{height:100%;margin:0;background:var(--bg);color:var(--tx);font:14px/1.45 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+@media(pointer:coarse){html,body{font-size:11px}}
+#app{height:100%;display:flex;flex-direction:column}
+#top{display:flex;gap:10px;align-items:center;padding:8px 12px;background:var(--pn);border-bottom:1px solid var(--bd)}
+#top b{color:#00bfff;font-size:15px} #top .mu{color:var(--mu);font-size:12px;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+button{font:inherit;font-size:12px;color:var(--tx);background:#00bfff;border:1px solid var(--bd);border-radius:6px;padding:4px 10px}
+#t{flex:1;overflow:auto;padding:10px 12px;-webkit-overflow-scrolling:touch}
+#o{margin:0;font:inherit;white-space:pre;display:inline-block;min-width:100%}
+#ln{display:flex;white-space:pre}#ps{color:var(--ok)}
+#in{flex:1;min-width:0;font:inherit;font-size:max(11px,1em);color:var(--tx);background:transparent;border:0;outline:0;padding:0}
+.er{color:var(--er)}.mu{color:var(--mu)}.ac{color:var(--ac)}.hi{color:var(--hi)}
+</style></head><body>
+<div id="app"><div id="top"><b>🗄️ Afiyadb</b><span class="mu">MySQL-compatible · runs in your app · data saved in innodb · v1.0 Auto-Load</span><button id="cl">Clear</button></div>
+<div id="t"><pre id="o"></pre><div id="ln"><span id="ps"></span><input id="in" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="send"></div></div></div>
+<script>
+/* AfiyaDB - SERVER ONLY, লোকাল ইঞ্জিন ডিলিট করা, শুধু /execute */
+const VER='1.0.0-Afiyadb';
+let ME={};
+try{ ME=JSON.parse(localStorage.getItem('afiya_current_user')||'{}'); }catch(e){}
+if(!ME.email){ location.href='/login'; throw new Error('No login'); }
+let cur=null;
+function setCur(d){ cur=d; }
+function getCur(){ return cur; }  
+function scan(b){ const R=[]; let q=null,s=0,i=0; for(;i<b.length;i++){ const c=b[i]; if(q){ if(c===q){ if(b[i+1]===q) i++; else q=null; } } else if(c==="'"||c==='"'||c==='`') q=c; else if(c===';'){ R.push(b.slice(s,i)); s=i+1; } else if(c==='\\' && b[i+1]==='g'){ R.push(b.slice(s,i)); i++; s=i+1; } } const rest=b.slice(s); return {R, rest:rest.trim()===''?'':rest}; }
+const $=id=>document.getElementById(id), O=$('o'), I=$('in'), PS=$('ps'), T=$('t');
+let buf='', hist=[], hp=0, live=true;
+function out(t,c){ const s=document.createElement('span'); if(c) s.className=c; s.textContent=t; O.appendChild(s); T.scrollTop=T.scrollHeight; }
+function getPrompt(){
+  return `afiyadb[(${getCur() || 'none'})]> `;
+}
+function setPs(){ PS.textContent=!buf?getPrompt():'    -> '; }
+function banner(){ out('Welcome to the Afiyadb monitor. Commands end with ; or \\g.\nYour Afiyadb connection id is 3\nServer version: '+VER+' (Android version)\n\nCopyright (c) 2026, Mafijul Planet Company Ltd. All rights \nreserved. Made and Manufactured by Sk Mafijul.\n\n',''); out('Type \'help;\' or \'\\h\' for help. Type \'\\c\' to clear the \ncurrent input statement;\n\n',''); out('Disclaimer: This is a small version of the MariaDB software \nmade with high-level language for easy interface on Android, \nso some commands may not work.\n\n','mu'); setPs(); }
+const HELP='Afiyadb v4.0 - AUTO LOAD - MariaDB Compatible\nSHOW DATABASES / SHOW TABLES / USE / CREATE DATABASE / DROP DATABASE\nCREATE TABLE / DROP TABLE / TRUNCATE TABLE / DESCRIBE / SHOW CREATE TABLE\nINSERT INTO / SELECT / UPDATE / DELETE / WHERE / ORDER BY / LIMIT / COUNT(*)\nSystem DBs: information_schema (79 tables), mysql (32 tables), performance_schema (90 tables), sys (display only)\nUser data saved in server (.afy). System data from mysql / information_schema.\n';
+
+/* ===== FIXED - SUDHU EKHANE CHANGE - CSS/DESIGN E HAT DEWA HOYNI ===== */
+async function runStmts(list){
+  for(const sql of list){
+    const s2=sql.trim(); if(!s2) continue;
+    try{
+      let ME_OUT = {};
+      try{ ME_OUT = JSON.parse(localStorage.getItem('afiya_current_user') || '{}'); }catch(e){}
+      const r = await fetch('/execute', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({command: s2, email: ME_OUT.email}) });
+      const j = await r.json();
+      if(j.success){
+        out((j.result || 'Query OK')+'\n\n');
+        // <-- এই ৭ লাইন এখানে বসাও -->
+        if(j.result && j.result.includes('DOWNLOAD:')){
+          let fn = j.result.split('DOWNLOAD:')[1].trim().split('\n')[0];
+          let a = document.createElement('a');
+          a.href = '/download-sql/' + fn;
+          a.download = fn;
+          a.click();
+        }
+      }
+      else out((j.message || 'Error')+'\n\n','er');
+      if(j.current_db){ setCur(j.current_db); }
+    }catch(e){ out('ERROR: Server e connect hoche na! server.py cholche to?\n\n','er'); }
+  }
+}
+async function submit(line){ out(PS.textContent+line+'\n'); if(!live){ location.href='/profile'; return; } const t=line.trim(), lc=t.toLowerCase().replace(/;$/,''); if(t) hist.push(line); hp=hist.length; if(t==='\\c'){ buf=''; setPs(); return; } if(!buf){ if(['exit','quit','\\q'].includes(lc)){ out('Bye\n\n','mu'); live=false; I.disabled=true; I.placeholder=''; setTimeout(()=>{ location.href='/profile'; }, 500); return; } if(['help','\\h','\\?','?'].includes(lc)){ out(HELP+'\n','mu'); return; } if(['clear','\\clear'].includes(lc)){ O.textContent=''; return; } } buf+=line+'\n'; const r=scan(buf); await runStmts(r.R); buf=r.rest; setPs(); }
+
+I.addEventListener('keydown',e=>{ if(e.key==='Enter'){ const v=I.value; I.value=''; submit(v); } else if(e.key==='ArrowUp'){ e.preventDefault(); if(hp>0){ hp--; I.value=hist[hp]; } } else if(e.key==='ArrowDown'){ e.preventDefault(); if(hp<hist.length-1){ hp++; I.value=hist[hp]; } else { hp=hist.length; I.value=''; } } else if(e.ctrlKey&&(e.key==='l'||e.key==='L')){ e.preventDefault(); O.textContent=''; } else if(e.ctrlKey&&(e.key==='c'||e.key==='C')){ e.preventDefault(); out(PS.textContent+I.value+'^C\n','mu'); I.value=''; buf=''; setPs(); } });
+T.addEventListener('click',()=>{ if(!getSelection().toString()) I.focus(); });
+$('cl').onclick=()=>{ O.textContent=''; I.focus(); };
+banner(); I.focus();
+</script></body></html>
